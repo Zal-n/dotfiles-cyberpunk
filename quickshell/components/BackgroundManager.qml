@@ -7,7 +7,13 @@ PanelWindow {
     id: bgWindow
     property string wallpaperPath: root.config.desktop?.wallpaper ?? ""
 
+    // 1. Place strictly in the Wayland background layer
     WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.namespace: "quickshell-background"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    // 2. Prevent Niri from treating it like a window/bar that reserves screen space
+    exclusionMode: ExclusionMode.Ignore
 
     anchors {
         top: true
@@ -18,7 +24,7 @@ PanelWindow {
 
     color: Theme.bg
 
-    // Fallback Cyberpunk Grid Pattern (ha nincs háttérkép megadva)
+    // Fallback Cyberpunk Grid Pattern
     Canvas {
         anchors.fill: parent
         visible: bgWindow.wallpaperPath === ""
@@ -36,16 +42,16 @@ PanelWindow {
         }
     }
 
-    // Háttérkép megjelenítés
-Image {
-    anchors.fill: parent
-    source: {
-        if (bgWindow.wallpaperPath === "") return "";
-        if (bgWindow.wallpaperPath.startsWith("/")) return "file://" + bgWindow.wallpaperPath;
-        return bgWindow.wallpaperPath;
+    // Wallpaper display
+    Image {
+        anchors.fill: parent
+        source: {
+            if (bgWindow.wallpaperPath === "") return "";
+            if (bgWindow.wallpaperPath.startsWith("/")) return "file://" + bgWindow.wallpaperPath;
+            return bgWindow.wallpaperPath;
+        }
+        fillMode: Image.PreserveAspectCrop
+        visible: bgWindow.wallpaperPath !== ""
+        asynchronous: true
     }
-    fillMode: Image.PreserveAspectCrop
-    visible: bgWindow.wallpaperPath !== ""
-    asynchronous: true
-}
 }

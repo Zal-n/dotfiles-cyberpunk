@@ -51,6 +51,10 @@ include "binds.kdl"
 
 // Start Quickshell DE
 spawn-at-startup "sh" "-c" "QS_NO_RELOAD_POPUP=1 quickshell"
+layer-rule {
+    match namespace="^quickshell-background$"
+    place-within-backdrop true
+}
 
 gestures {
   hot-corners {
