@@ -23,7 +23,7 @@
         {
           "id": "poweroff",
           "label": "POWER OFF",
-          "key": "x"
+          "key": "p"
         },
         {
           "id": "restart",
@@ -170,6 +170,8 @@
       "toggleLauncher"
     ],
     "fileManager": [
+      "kitty",
+      "-e",
       "yazi"
     ],
     "editor": [

@@ -2,9 +2,10 @@ binds {
     // Custom Core Bindings
     Mod+T       { spawn "quickshell" "ipc" "call" "shell" "launchTerminal"; }
     Mod+D       { spawn "quickshell" "ipc" "call" "shell" "launchBrowser"; }
-    Mod+A       { spawn "quickshell" "ipc" "call" "shell" "launchLauncher"; }
+    Mod+A       { spawn "quickshell" "ipc" "call" "shell" "toggleLauncher"; }
     Mod+C       { spawn "quickshell" "ipc" "call" "shell" "toggleControlCenter"; }
     Mod+F       { maximize-column; }
+    Mod+E       { spawn "quickshell" "ipc" "call" "shell" "launchFileManager"; }
     Mod+Shift+F { fullscreen-window; }
     Mod+Q repeat=false  { close-window; } 
     Mod+O repeat=false  { toggle-overview; }
