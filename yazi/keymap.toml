@@ -2,3 +2,18 @@
 on   = [ "!" ]
 run  = 'shell "fish -i" --block'
 desc = "Interaktív Fish shell megnyitása"
+
+[[mgr.prepend_keymap]]
+on = ["g", "s", "z"]
+run = "cd sftp://techtrove-zaln"
+desc = "Go to techtrove-zaln"
+
+[[mgr.prepend_keymap]]
+on = ["g", "s", "r"]
+run = "cd sftp://techtrove-root"
+desc = "Go to techtrove-root"
+
+[[mgr.prepend_keymap]]
+on = ["g", "p"]
+run = "cd ~/Projects/"
+desc = "Go to Projects"
