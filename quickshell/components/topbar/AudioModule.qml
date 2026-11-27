@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import Quickshell.Services.Pipewire
 import "../.."
 
 Item {
@@ -8,59 +8,63 @@ Item {
     property var topbar
     property var moduleConfig: ({})
     readonly property var preset: topbar ? topbar.modulePreset(moduleConfig) : ({})
-    property real volume: -1
-    property bool muted: false
     property bool suppressNextToast: false
     property bool hasInitialState: false
     property bool popupOpen: false
     readonly property string popupKey: "audio"
-    readonly property string sink: moduleConfig.sink ?? "@DEFAULT_AUDIO_SINK@"
+    readonly property string sinkName: moduleConfig.sink ?? "@DEFAULT_AUDIO_SINK@"
+
+    readonly property PwNode targetSink: {
+        if (sinkName === "@DEFAULT_AUDIO_SINK@" || sinkName === "") {
+            return Pipewire.defaultAudioSink;
+        }
+        var nodes = Pipewire.nodes.values;
+        for (var i = 0; i < nodes.length; i++) {
+            if (nodes[i].isSink && (nodes[i].name === sinkName || String(nodes[i].id) === sinkName)) {
+                return nodes[i];
+            }
+        }
+        return Pipewire.defaultAudioSink;
+    }
+
+    PwObjectTracker {
+        objects: audio.targetSink ? [audio.targetSink] : []
+    }
+
+    readonly property bool ready: targetSink !== null && targetSink.ready && targetSink.audio !== null
+    readonly property real volume: ready ? targetSink.audio.volume : -1
+    readonly property bool muted: ready ? targetSink.audio.muted : false
 
     width: audioContent.implicitWidth
     height: audioContent.implicitHeight
 
-    Process {
-        id: volumeProcess
-        command: ["wpctl", "get-volume", audio.sink]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var match = text.match(/Volume:\s+([0-9.]+)(?:\s+\[MUTED\])?/);
-                if (!match) {
-                    audio.volume = -1;
-                    audio.muted = false;
-                    return;
-                }
-                var nextVolume = Number.parseFloat(match[1]);
-                var nextMuted = text.indexOf("[MUTED]") !== -1;
-                var changed = audio.hasInitialState
-                    && (Math.abs(audio.volume - nextVolume) > 0.001 || audio.muted !== nextMuted);
-                audio.volume = nextVolume;
-                audio.muted = nextMuted;
-                if (changed) {
-                    if (audio.suppressNextToast) {
-                        audio.suppressNextToast = false;
-                    } else {
-                        if (audio.topbar && audio.topbar.toast) {
-                            audio.topbar.toast.showToast(
-                            nextMuted ? "AUDIO // MUTED" : "AUDIO // " + Math.round(nextVolume * 100) + "%",
-                            false
-                            );
-                        }
-                    }
-                }
-                audio.hasInitialState = true;
-                refreshTimer.restart();
-            }
+    function notifyChange() {
+        if (!ready) return;
+        if (!hasInitialState) {
+            hasInitialState = true;
+            return;
+        }
+        if (suppressNextToast) {
+            suppressNextToast = false;
+            return;
+        }
+        if (topbar && topbar.toast) {
+            topbar.toast.showToast(
+                muted ? "AUDIO // MUTED" : "AUDIO // " + Math.round(volume * 100) + "%",
+                false
+            );
         }
     }
 
-    Timer {
-        id: refreshTimer
-        interval: audio.preset.refreshInterval ?? 150
-        repeat: true
-        running: true
-        onTriggered: if (!volumeProcess.running) volumeProcess.running = true
+    onTargetSinkChanged: {
+        hasInitialState = false;
+        if (ready) hasInitialState = true;
+    }
+
+    Connections {
+        target: audio.targetSink?.audio ?? null
+        function onVolumeChanged() { audio.notifyChange(); }
+        function onMutedChanged() { audio.notifyChange(); }
     }
 
     Row {
@@ -70,16 +74,16 @@ Item {
         Text {
             visible: (audio.preset.style ?? "icon") === "icon"
             text: audio.muted
-                ? (audio.preset.mutedIcon ?? "󰖁")
+                ? (audio.preset.mutedIcon ?? "磨")
                 : audio.volume < 0
-                ? (audio.preset.unknownIcon ?? "󰕾")
+                ? (audio.preset.unknownIcon ?? "弊")
                 : audio.volume === 0
-                ? (audio.preset.mutedIcon ?? "󰖁")
+                ? (audio.preset.mutedIcon ?? "磨")
                 : audio.volume < 0.34
-                ? (audio.preset.lowIcon ?? "󰕿")
+                ? (audio.preset.lowIcon ?? "柄")
                 : audio.volume < 0.67
-                ? (audio.preset.mediumIcon ?? "󰖀")
-                : (audio.preset.highIcon ?? "󰕾")
+                ? (audio.preset.mediumIcon ?? "摩")
+                : (audio.preset.highIcon ?? "弊")
             color: audio.muted ? Theme.cyan : Theme.yellow
             font.family: Theme.fontFamily
             font.pixelSize: audio.preset.fontSize ?? 16

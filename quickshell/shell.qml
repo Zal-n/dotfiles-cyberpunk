@@ -211,12 +211,9 @@ ShellRoot {
       function resetDefaultApp(app: string) {
         root.resetDefaultApp(app);
       }
-      function openPowerMenu() { powerMenu.open(); }
-      function closePowerMenu() { powerMenu.close(); }
-      function togglePowerMenu() {
-        if (root.powerMenuOpen) powerMenu.close();
-        else powerMenu.open();
-      }
+      function openPowerMenu() { root.powerMenuOpen = true; }
+      function closePowerMenu() { root.powerMenuOpen = false; }
+      function togglePowerMenu() { root.powerMenuOpen = !root.powerMenuOpen; }
 
       function getConfig() { return root.config; }
     }
@@ -225,9 +222,9 @@ ShellRoot {
       root.controlCenterOpen = false;
       root.launcherOpen = false;
       root.settingsOpen = false;
+      root.powerMenuOpen = false;
       topbar.closePopups();
       WifiController.closeConnectModal();
-      powerMenu.close();
       BluetoothController.popupOpen = false;
     }
 
@@ -377,45 +374,74 @@ ShellRoot {
       onSettingsToggled: root.settingsOpen = !root.settingsOpen
     }
 
-    AudioPopup {
-      audio: topbar.audioModule
-      toast: reloadToast
-    }
-
-    BatteryPopup {
-      battery: topbar.batteryModule
-      toast: reloadToast
-    }
-
-    WifiPopup {
-      wifi: topbar.wifiModule
-    }
-
-    ControlCenterPopup {
-      topbar: topbar
-      visible: root.controlCenterOpen
-      onCloseRequested: root.controlCenterOpen = false
-      onOpenSettingsRequested: {
-        root.controlCenterOpen = false;
-        root.settingsOpen = true;
+    LazyLoader {
+      active: topbar.audioModule?.popupOpen ?? false
+      AudioPopup {
+        audio: topbar.audioModule
+        toast: reloadToast
       }
     }
 
-    AppLauncher {
-      visible: root.launcherOpen
-      onCloseRequested: root.launcherOpen = false
+    LazyLoader {
+      active: topbar.batteryModule?.popupOpen ?? false
+      BatteryPopup {
+        battery: topbar.batteryModule
+        toast: reloadToast
+      }
     }
 
-    SettingsWindow {
-      visible: root.settingsOpen
-      onCloseRequested: root.settingsOpen = false
+    LazyLoader {
+      active: topbar.wifiModule?.popupOpen ?? false
+      WifiPopup {
+        wifi: topbar.wifiModule
+      }
     }
 
-    PowerMenu {
-      id: powerMenu
+    LazyLoader {
+      active: root.controlCenterOpen
+      ControlCenterPopup {
+        topbar: topbar
+        visible: true
+        onCloseRequested: root.controlCenterOpen = false
+        onOpenSettingsRequested: {
+          root.controlCenterOpen = false;
+          root.settingsOpen = true;
+        }
+      }
     }
 
-    WifiConnectPopup { }
-    BluetoothPopup { }
+    LazyLoader {
+      active: root.launcherOpen
+      AppLauncher {
+        visible: true
+        onCloseRequested: root.launcherOpen = false
+      }
+    }
 
+    LazyLoader {
+      active: root.settingsOpen
+      SettingsWindow {
+        visible: true
+        onCloseRequested: root.settingsOpen = false
+      }
+    }
+
+    LazyLoader {
+      active: root.powerMenuOpen
+      PowerMenu {
+        id: powerMenu
+        Component.onCompleted: if (typeof open === "function") open()
+        onVisibleChanged: if (!visible) root.powerMenuOpen = false
+      }
+    }
+
+    LazyLoader {
+      active: WifiController.connectModalOpen ?? false
+      WifiConnectPopup { }
+    }
+
+    LazyLoader {
+      active: BluetoothController.popupOpen ?? false
+      BluetoothPopup { }
+    }
 }

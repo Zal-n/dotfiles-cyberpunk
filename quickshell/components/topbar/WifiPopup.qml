@@ -9,7 +9,7 @@ PanelWindow {
     id: popup
     property var wifi: null
 
-    visible: wifi !== null && wifi.popupOpen
+    visible: true
     WlrLayershell.layer: WlrLayer.Overlay
     anchors {
         top: true
@@ -22,11 +22,9 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
 
-    onVisibleChanged: {
-        if (visible) {
-            WifiController.refreshAll();
-            WifiController.scan();
-        }
+    Component.onCompleted: {
+        WifiController.refreshAll();
+        WifiController.scan();
     }
 
     Connections {
@@ -39,7 +37,7 @@ PanelWindow {
     Timer {
         interval: 10000
         repeat: true
-        running: popup.visible && WifiController.radioEnabled && !WifiController.connectModalOpen
+        running: WifiController.radioEnabled && !WifiController.connectModalOpen
         onTriggered: WifiController.scan()
     }
 
@@ -207,7 +205,6 @@ PanelWindow {
                             elide: Text.ElideRight
                         }
 
-                        // Manage button on saved networks (to Forget or Change Password)
                         Rectangle {
                             id: manageBtn
                             visible: modelData.saved && !modelData.unavailable

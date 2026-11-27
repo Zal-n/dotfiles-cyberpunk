@@ -11,7 +11,7 @@ PanelWindow {
   property var battery: null
   property var toast: null
 
-  visible: battery !== null && battery.popupOpen
+  visible: true
   WlrLayershell.layer: WlrLayer.Overlay
   anchors {
     top: true
@@ -24,11 +24,9 @@ PanelWindow {
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
 
-  onVisibleChanged: {
-    if (visible) {
-      BatteryController.refreshBattery();
-      BatteryController.refreshProfiles();
-    }
+  Component.onCompleted: {
+    BatteryController.refreshBattery();
+    BatteryController.refreshProfiles();
   }
 
   Connections {

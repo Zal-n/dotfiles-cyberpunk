@@ -19,7 +19,7 @@ PanelWindow {
         return "󰂯";
     }
 
-    visible: BluetoothController.popupOpen
+    visible: true
     WlrLayershell.layer: WlrLayer.Overlay
     anchors {
         top: true
@@ -32,14 +32,14 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
 
-    onVisibleChanged: {
-        if (visible) {
-            BluetoothController.clearStatus();
-            BluetoothController.refreshAll();
-            if (BluetoothController.powered) BluetoothController.startScan();
-        } else {
-            BluetoothController.stopScan();
-        }
+    Component.onCompleted: {
+        BluetoothController.clearStatus();
+        BluetoothController.refreshAll();
+        if (BluetoothController.powered) BluetoothController.startScan();
+    }
+
+    Component.onDestruction: {
+        BluetoothController.stopScan();
     }
 
     MouseArea {
@@ -226,7 +226,6 @@ PanelWindow {
                             }
                         }
 
-                        // Remove / Unpair button for paired devices
                         Rectangle {
                             id: forgetBtn
                             visible: modelData.paired && !isBusy

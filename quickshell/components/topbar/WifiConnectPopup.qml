@@ -23,7 +23,7 @@ PanelWindow {
         && !isOpen
         && (!isSaved || showCredentialOverride)
 
-    visible: WifiController.connectModalOpen && network !== null
+    visible: true
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     anchors {
@@ -35,16 +35,10 @@ PanelWindow {
     color: "#88000000"
     exclusionMode: ExclusionMode.Ignore
 
-    onVisibleChanged: {
-        if (visible) {
-            showCredentialOverride = false;
-            passwordVisible = false;
-            identityInput.text = "";
-            passwordInput.text = "";
-            if (showCredentialFields) {
-                if (isEnterprise) identityInput.forceActiveFocus();
-                else passwordInput.forceActiveFocus();
-            }
+    Component.onCompleted: {
+        if (showCredentialFields) {
+            if (isEnterprise) identityInput.forceActiveFocus();
+            else passwordInput.forceActiveFocus();
         }
     }
 
@@ -99,7 +93,6 @@ PanelWindow {
             anchors.margins: 14
             spacing: 8
 
-            // Header row
             Row {
                 width: parent.width
                 Text {
@@ -125,7 +118,6 @@ PanelWindow {
                 }
             }
 
-            // Network Summary
             Text {
                 width: parent.width
                 text: modal.network ? modal.network.ssid : ""
@@ -150,9 +142,8 @@ PanelWindow {
                 font.pixelSize: 9
             }
 
-            // Saved network credential override toggle
             Rectangle {
-                visible: modal.isSaved && !modal.network.unavailable && !modal.isOpen && !modal.showCredentialOverride
+                visible: modal.isSaved && modal.network !== null && !modal.network.unavailable && !modal.isOpen && !modal.showCredentialOverride
                 width: parent.width
                 height: 24
                 color: "transparent"
@@ -176,7 +167,6 @@ PanelWindow {
                 }
             }
 
-            // PEAP / 802.1X Identity Input
             Rectangle {
                 visible: modal.showCredentialFields && modal.isEnterprise
                 width: parent.width
@@ -211,7 +201,6 @@ PanelWindow {
                 }
             }
 
-            // Password Input with Show/Hide Toggle
             Rectangle {
                 visible: modal.showCredentialFields
                 width: parent.width
@@ -269,7 +258,6 @@ PanelWindow {
                 }
             }
 
-            // Connect Button
             Rectangle {
                 visible: modal.network !== null && !modal.network.unavailable
                 width: parent.width
@@ -291,7 +279,6 @@ PanelWindow {
                 }
             }
 
-            // Forget Button
             Rectangle {
                 visible: modal.isSaved
                 width: parent.width
@@ -313,7 +300,6 @@ PanelWindow {
                 }
             }
 
-            // Error / Status Feedback
             Text {
                 visible: WifiController.statusMessage.length > 0
                 width: parent.width
