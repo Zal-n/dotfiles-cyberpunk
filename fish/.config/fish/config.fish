@@ -25,7 +25,7 @@ if status is-interactive
     alias sudo='sudo -E'
     alias server='ssh zaln@techtrove.cc -p 22000'
     alias szamrend='ssh s1uiuj@szamrend.inf.elte.hu'
-    alias fetch="clear && fastfetch"
+    #alias fetch="clear && fastfetch"
     alias top="btop"
     alias fp="git fetch && git pull"
 end
