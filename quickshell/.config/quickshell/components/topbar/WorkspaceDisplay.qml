@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "../.."
 
 Row {
@@ -8,31 +9,39 @@ Row {
     property var topbar
     property var moduleConfig: ({})
     readonly property var preset: topbar ? topbar.modulePreset(moduleConfig) : ({})
-    property var workspaces: []
+    property var niriWorkspaces: []
     spacing: preset.spacing ?? 6
 
+    readonly property bool isHyprland: Boolean(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"))
+    readonly property bool isNiri: Boolean(Quickshell.env("NIRI_SOCKET"))
+
     function workspaceIsFocused(workspace) {
+        if (!workspace) return false;
+        if (isHyprland) {
+            return workspace.focused === true;
+        }
         return workspace.is_focused === true || workspace.is_focused === "true";
     }
 
+    // --- NIRI STREAM BACKEND ---
     Process {
         id: workspaceProcess
         command: ["niri", "msg", "-j", "workspaces"]
-        running: true
+        running: workspaceDisplay.isNiri
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     var parsed = JSON.parse(text);
                     if (!Array.isArray(parsed)) {
-                        workspaceDisplay.workspaces = [];
+                        workspaceDisplay.niriWorkspaces = [];
                     } else {
                         parsed.sort(function(left, right) {
                             return Number(left.idx ?? left.id ?? 0) - Number(right.idx ?? right.id ?? 0);
                         });
-                        workspaceDisplay.workspaces = parsed;
+                        workspaceDisplay.niriWorkspaces = parsed;
                     }
                 } catch (e) {
-                    workspaceDisplay.workspaces = [];
+                    workspaceDisplay.niriWorkspaces = [];
                 }
             }
         }
@@ -41,7 +50,7 @@ Row {
     Process {
         id: workspaceEvents
         command: ["niri", "msg", "--json", "event-stream"]
-        running: true
+        running: workspaceDisplay.isNiri
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: function(data) {
@@ -62,18 +71,31 @@ Row {
             }
         }
         onRunningChanged: {
-            if (!running) {
+            if (!running && workspaceDisplay.isNiri) {
                 running = true;
             }
         }
     }
 
+    // --- FOCUS ACTION ---
     Process {
         id: focusWorkspaceProcess
         command: []
     }
 
     function focusWorkspace(workspace) {
+        if (!workspace) return;
+
+        if (isHyprland) {
+            // Native Quickshell.Hyprland activation (calls dispatch("workspace <id>"))
+            if (typeof workspace.activate === "function") {
+                workspace.activate();
+            } else if (workspace.id !== undefined) {
+                Hyprland.dispatch("workspace " + workspace.id);
+            }
+            return;
+        }
+
         var target = workspace.idx ?? workspace.id;
         if (target === undefined || target === null || focusWorkspaceProcess.running) {
             return;
@@ -82,9 +104,15 @@ Row {
         focusWorkspaceProcess.running = true;
     }
 
+    // --- UI COMPONENTS ---
     Repeater {
-        model: workspaceDisplay.workspaces
+        model: workspaceDisplay.isHyprland ? Hyprland.workspaces : workspaceDisplay.niriWorkspaces
         delegate: Loader {
+            // Hide special/scratchpad workspaces (negative IDs) on Hyprland
+            readonly property bool isSpecial: workspaceDisplay.isHyprland && modelData && modelData.id < 0
+            visible: !isSpecial
+            active: !isSpecial
+
             property var workspace: modelData
             property var workspacePreset: workspaceDisplay.topbar
                 ? workspaceDisplay.topbar.modulePreset(workspaceDisplay.moduleConfig)
@@ -150,7 +178,7 @@ Row {
         Text {
             property var workspace: ({})
             property var preset: ({})
-            text: workspace.idx ?? workspace.id ?? "?"
+            text: workspace ? (workspace.idx ?? workspace.id ?? "?") : "?"
             color: workspaceDisplay.workspaceIsFocused(workspace)
                 ? workspaceDisplay.topbar.presetColor(preset.activeColor)
                 : workspaceDisplay.topbar.presetColor(preset.inactiveColor)

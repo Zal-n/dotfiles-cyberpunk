@@ -5,7 +5,8 @@ import Quickshell
 QtObject {
   property var rawConfig: ({})
 
-  readonly property color bg: rawConfig.theme?.bg ?? "#0a0b10"
+  //readonly property color bg: rawConfig.theme?.bg ?? "#0a0b10"
+  readonly property color bg: rawConfig.theme?.bg ?? "#000000"
   readonly property color surface: rawConfig.theme?.surface ?? "#121520"
   readonly property color surfaceAccent: rawConfig.theme?.surfaceAccent ?? "#1a1e2d"
   readonly property color cyan: rawConfig.theme?.cyan ?? "#00f0ff"

@@ -1,6 +1,6 @@
 {
   "theme": {
-    "bg": "#0a0b10",
+    "bg": "#000000",
     "surface": "#121520",
     "surfaceAccent": "#1a1e2d",
     "cyan": "#00f0ff",
@@ -113,7 +113,7 @@
       },
       {
         "id": "workspaceDisplay",
-        "preset": "dots"
+        "preset": "rectangles"
       }
     ],
     "center": [
