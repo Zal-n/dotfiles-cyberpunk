@@ -267,7 +267,7 @@ ShellRoot {
       var commands = {
         "poweroff": ["systemctl", "poweroff"],
         "restart": ["systemctl", "reboot"],
-        "lock": ["loginctl", "lock-session"],
+        "lock": ["hyprlock"],
         "logout": ["loginctl", "terminate-user", Quickshell.env("USER")],
         "exit-niri": ["niri", "msg", "action", "quit"]
       };
