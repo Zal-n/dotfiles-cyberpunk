@@ -1,67 +1,90 @@
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
--- Quickshell specific bindings
-
-hl.bind(mainMod .. "+ X", hl.dsp.exec_cmd("qs ipc call shell togglePowerMenu"))
-hl.bind(mainMod .. "+ A", hl.dsp.exec_cmd("qs ipc call shell toggleLauncher"))
-hl.bind(mainMod .. "+ T", hl.dsp.exec_cmd("qs ipc call shell launchTerminal"))
-hl.bind(mainMod .. "+ E", hl.dsp.exec_cmd("qs ipc call shell launchFileManager"))
-hl.bind(mainMod .. "+ D", hl.dsp.exec_cmd("qs ipc call shell launchBrowser"))
-
-local closeWindowBind = hl.bind(mainMod .. " + Q", hl.dsp.window.close())
-local closeWindowRepeatBind = hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.close(), { repeating = true })
-
-hl.bind(
-	mainMod .. " + M",
-	hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'")
-)
-hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
-
--- Move focus with mainMod + arrow keys
-hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))
-hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mainMod .. " + up", hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
-
-hl.bind(mainMod .. " + SHIFT + left", hl.dsp.window.move({ direction = "left" }))
-hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
-hl.bind(mainMod .. " + SHIFT + up", hl.dsp.window.move({ direction = "up" }))
-hl.bind(mainMod .. " + SHIFT + down", hl.dsp.window.move({ direction = "down" }))
--- Switch workspaces with mainMod + [0-9]
--- Move active window to a workspace with mainMod + SHIFT + [0-9]
-for i = 1, 10 do
-	local key = i % 10 -- 10 maps to key 0
-	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+local function quickshell(action)
+	return hl.dsp.exec_cmd("quickshell ipc call shell " .. action)
 end
 
--- Scroll through existing workspaces with mainMod + scroll
+local function dispatch(action)
+	return hl.dsp.exec_cmd("hyprctl dispatch " .. action)
+end
+
+-- Quickshell desktop actions
+hl.bind(mainMod .. " + T", quickshell("launchTerminal"))
+hl.bind(mainMod .. " + D", quickshell("launchBrowser"))
+hl.bind(mainMod .. " + A", quickshell("toggleLauncher"))
+hl.bind(mainMod .. " + C", quickshell("toggleControlCenter"))
+hl.bind(mainMod .. " + W", quickshell("toggleWallpaperPicker"))
+hl.bind(mainMod .. " + E", quickshell("launchFileManager"))
+hl.bind(mainMod .. " + X", quickshell("togglePowerMenu"))
+
+-- Window actions
+hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(mainMod .. " + M", dispatch("fullscreen 0"))
+hl.bind(mainMod .. " + O", dispatch("overview:toggle"))
+hl.bind(mainMod .. " + R", dispatch("resizeactive 100 0"))
+hl.bind(mainMod .. " + SHIFT + R", dispatch("resizeactive -100 0"))
+hl.bind(mainMod .. " + CTRL + SHIFT + R", dispatch("resizeactive 0 100"))
+hl.bind(mainMod .. " + minus", dispatch("resizeactive -100 0"))
+hl.bind(mainMod .. " + equal", dispatch("resizeactive 100 0"))
+hl.bind(mainMod .. " + SHIFT + minus", dispatch("resizeactive 0 -100"))
+hl.bind(mainMod .. " + SHIFT + equal", dispatch("resizeactive 0 100"))
+hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
+hl.bind(mainMod .. " + comma", dispatch("layoutmsg togglesplit"))
+hl.bind(mainMod .. " + period", hl.dsp.window.pseudo())
+
+-- Focus and move windows
+for _, direction in ipairs({ "left", "right", "up", "down" }) do
+	hl.bind(mainMod .. " + " .. direction, hl.dsp.focus({ direction = direction }))
+	hl.bind(mainMod .. " + SHIFT + " .. direction, hl.dsp.window.move({ direction = direction }))
+	hl.bind(mainMod .. " + CTRL + " .. direction, hl.dsp.window.move({ direction = direction }))
+end
+hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }))
+hl.bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }))
+hl.bind(mainMod .. " + CTRL + H", hl.dsp.window.move({ direction = "left" }))
+hl.bind(mainMod .. " + CTRL + J", hl.dsp.window.move({ direction = "down" }))
+hl.bind(mainMod .. " + CTRL + K", hl.dsp.window.move({ direction = "up" }))
+hl.bind(mainMod .. " + CTRL + L", hl.dsp.window.move({ direction = "right" }))
+
+-- Workspaces and adjacent-workspace movement
+for i = 1, 4 do
+	hl.bind(mainMod .. " + " .. i, hl.dsp.focus({ workspace = i }))
+	hl.bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+end
+hl.bind(mainMod .. " + Page_Down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + Page_Up", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + U", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + I", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + CTRL + Page_Down", dispatch("movetoworkspace e+1"))
+hl.bind(mainMod .. " + CTRL + Page_Up", dispatch("movetoworkspace e-1"))
+hl.bind(mainMod .. " + CTRL + U", dispatch("movetoworkspace e+1"))
+hl.bind(mainMod .. " + CTRL + I", dispatch("movetoworkspace e-1"))
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 
--- Move/resize windows with mainMod + LMB/RMB and dragging
+-- Mouse resize/move, screenshots, and monitor power
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+hl.bind("Print", hl.dsp.exec_cmd(
+	"mkdir -p \"$HOME/Pictures/Screenshots\" && grim -g \"$(slurp)\" \"$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png\""
+))
+hl.bind(mainMod .. " + SHIFT + P", dispatch("dpms off"))
 
--- Laptop multimedia keys for volume and LCD brightness
+-- Compositor session
+hl.bind(mainMod .. " + SHIFT + E", dispatch("exit"))
 
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("qs ipc call shell volumeUp"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("qs ipc call shell volumeDown"), { locked = true, repeating = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("qs ipc call shell toggleMute"), { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("qs ipc call shell toggleMicMute"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("qs ipc call shell brightnessUp"), { locked = true, repeating = true })
-hl.bind(
-	"XF86MonBrightnessDown",
-	hl.dsp.exec_cmd("qs ipc call shell brightnessDown"),
-	{ locked = true, repeating = true }
-)
-
--- Requires playerctl
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("qs ipc call shell mediaNext"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("qs ipc call shell mediaStop"), { locked = true })
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("qs ipc call shell mediaPlayPause"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("qs ipc call shell mediaPrevious"), { locked = true })
-
-hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
+-- Multimedia keys
+hl.bind("XF86AudioRaiseVolume", quickshell("volumeUp"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", quickshell("volumeDown"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute", quickshell("toggleMute"), { locked = true, repeating = true })
+hl.bind("XF86AudioMicMute", quickshell("toggleMicMute"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp", quickshell("brightnessUp"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", quickshell("brightnessDown"), { locked = true, repeating = true })
+hl.bind("XF86AudioNext", quickshell("mediaNext"), { locked = true })
+hl.bind("XF86AudioPause", quickshell("mediaStop"), { locked = true })
+hl.bind("XF86AudioPlay", quickshell("mediaPlayPause"), { locked = true })
+hl.bind("XF86AudioPrev", quickshell("mediaPrevious"), { locked = true })

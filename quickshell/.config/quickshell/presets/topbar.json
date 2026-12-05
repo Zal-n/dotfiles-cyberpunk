@@ -1,7 +1,11 @@
 {
   "logo": {
+    "sys": {
+      "text": "SYS // {compositor}",
+      "fontSize": 13
+    },
     "sys-niri": {
-      "text": "SYS // NIRI",
+      "text": "SYS // {compositor}",
       "fontSize": 13
     },
     "arch": {

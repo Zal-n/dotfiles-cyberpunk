@@ -41,8 +41,8 @@
           "key": "o"
         },
         {
-          "id": "exit-niri",
-          "label": "EXIT NIRI",
+          "id": "exit-compositor",
+          "label": "EXIT COMPOSITOR",
           "key": "e"
         }
       ]
@@ -109,7 +109,7 @@
     "left": [
       {
         "id": "logo",
-        "preset": "sys-niri"
+        "preset": "sys"
       },
       {
         "id": "workspaceDisplay",

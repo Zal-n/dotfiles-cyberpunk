@@ -20,7 +20,7 @@
 
 -- See https://wiki.hypr.land/configuring/core/monitors/
 hl.monitor({
-	output = "",
+	output = "eDP-1",
 	mode = "preferred",
 	position = "auto",
 	scale = "1.33",
@@ -84,14 +84,14 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
 	general = {
-		gaps_in = 5,
-		gaps_out = 5,
+		gaps_in = 12,
+		gaps_out = 12,
 
-		border_size = 1,
+		border_size = 2,
 
 		col = {
-			active_border = { colors = { "rgba(33ccffee)", "rgba(00ff99ee)" }, angle = 90 },
-			inactive_border = "rgba(595959aa)",
+			active_border = "rgba(00f0ffff)",
+			inactive_border = "rgba(121520ff)",
 		},
 
 		-- Set to true to enable resizing windows by clicking and dragging on borders and gaps
@@ -104,7 +104,7 @@ hl.config({
 	},
 
 	decoration = {
-		rounding = 5,
+		rounding = 0,
 		rounding_power = 2,
 
 		-- Change transparency of focused and unfocused windows
@@ -113,9 +113,9 @@ hl.config({
 
 		shadow = {
 			enabled = true,
-			range = 4,
-			render_power = 3,
-			color = 0xee1a1a1a,
+			range = 30,
+			render_power = 4,
+			color = 0x66000000,
 		},
 
 		blur = {
@@ -204,8 +204,8 @@ hl.config({
 
 hl.config({
 	misc = {
-		force_default_wallpaper = -1, -- Set to 0 or 1 to disable the anime mascot wallpapers
-		disable_hyprland_logo = false, -- If true disables the random hyprland logo / anime girl background. :(
+		force_default_wallpaper = 0,
+		disable_hyprland_logo = true,
 	},
 })
 
@@ -237,6 +237,7 @@ hl.config({
 
 		touchpad = {
 			natural_scroll = true,
+			tap_to_click = true,
 		},
 	},
 })
@@ -306,5 +307,5 @@ hl.window_rule({
 require("./binds.lua")
 
 hl.on("hyprland.start", function()
-	hl.exec_cmd("qs")
+	hl.exec_cmd("QS_NO_RELOAD_POPUP=1 quickshell")
 end)

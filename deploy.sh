@@ -4,11 +4,16 @@ set -e
 echo "[+] Installing Quickshell dependencies..."
 sudo pacman -S --needed --noconfirm \
     niri \
+    hyprland \
+    hyprlock \
     qt6-declarative \
     qt6-wayland \
     pipewire \
     wireplumber \
     brightnessctl \
+    grim \
+    slurp \
+    playerctl \
     kitty \
     fish \
     fastfetch \
@@ -21,6 +26,6 @@ if ! command -v quickshell &> /dev/null; then
     yay -S --noconfirm quickshell-git || echo "Install quickshell manually from AUR"
 fi
 
-mkdir -p ~/.config/{theme,quickshell/components,niri,kitty,fish}
+mkdir -p ~/.config/{theme,quickshell/components,niri,hypr,kitty,fish}
 
 echo "[+] Quickshell Cyberpunk DE ready!"

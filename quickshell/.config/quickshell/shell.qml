@@ -13,6 +13,7 @@ ShellRoot {
     property bool launcherOpen: false
     property bool settingsOpen: false
     property bool powerMenuOpen: false
+    property bool wallpaperPickerOpen: false
     property var defaultApps: ({})
     readonly property var defaultConfig: ({
         "theme": {
@@ -40,7 +41,7 @@ ShellRoot {
                     { "id": "restart", "label": "RESTART", "key": "r" },
                     { "id": "lock", "label": "LOCK", "key": "l" },
                     { "id": "logout", "label": "LOGOUT", "key": "o" },
-                    { "id": "exit-niri", "label": "EXIT NIRI", "key": "e" }
+                    { "id": "exit-compositor", "label": "EXIT COMPOSITOR", "key": "e" }
                 ]
             },
             "controlCenter": {
@@ -61,7 +62,7 @@ ShellRoot {
         },
         "topbar": {
             "left": [
-                { "id": "logo", "preset": "sys-niri" },
+                { "id": "logo", "preset": "sys" },
                 { "id": "workspaceDisplay", "preset": "dots" }
             ],
             "center": [
@@ -214,6 +215,16 @@ ShellRoot {
       function openPowerMenu() { root.powerMenuOpen = true; }
       function closePowerMenu() { root.powerMenuOpen = false; }
       function togglePowerMenu() { root.powerMenuOpen = !root.powerMenuOpen; }
+      function toggleWallpaperPicker() {
+        var shouldOpen = !root.wallpaperPickerOpen;
+        root.closeTransientWindows();
+        root.wallpaperPickerOpen = shouldOpen;
+      }
+      function openWallpaperPicker() {
+        root.closeTransientWindows();
+        root.wallpaperPickerOpen = true;
+      }
+      function closeWallpaperPicker() { root.wallpaperPickerOpen = false; }
 
       function getConfig() { return root.config; }
     }
@@ -223,6 +234,7 @@ ShellRoot {
       root.launcherOpen = false;
       root.settingsOpen = false;
       root.powerMenuOpen = false;
+      root.wallpaperPickerOpen = false;
       topbar.closePopups();
       WifiController.closeConnectModal();
       BluetoothController.popupOpen = false;
@@ -264,12 +276,16 @@ ShellRoot {
     }
 
     function runSystemAction(action) {
+      var compositorExit = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+        ? ["hyprctl", "dispatch", "exit"]
+        : ["niri", "msg", "action", "quit"];
       var commands = {
         "poweroff": ["systemctl", "poweroff"],
         "restart": ["systemctl", "reboot"],
         "lock": ["hyprlock"],
-        "logout": ["loginctl", "terminate-user", Quickshell.env("USER")],
-        "exit-niri": ["niri", "msg", "action", "quit"]
+        "logout": ["loginctl", "terminate-session", Quickshell.env("XDG_SESSION_ID")],
+        "exit-compositor": compositorExit,
+        "exit-niri": compositorExit
       };
       var command = commands[action];
       if (!command) {
@@ -329,18 +345,30 @@ ShellRoot {
       target: "wallpaper"
 
       function set(path: string) {
-        var cfg = root.config;
-        if(!cfg.desktop) cfg.desktop = {};
-        cfg.desktop.wallpaper = path;
-        root.saveConfig(cfg);
+        root.setWallpaper(path);
       }
 
       function clear() {
-        var cfg = root.config;
-        if (!cfg.desktop) cfg.desktop = {};
-        cfg.desktop.wallpaper = "";
-        root.saveConfig(cfg);
+        root.clearWallpaper();
       }
+    }
+
+    function setWallpaper(path) {
+      var cfg = root.config;
+      if (!cfg.desktop) cfg.desktop = {};
+      cfg.desktop.wallpaper = path;
+      root.saveConfig(cfg);
+    }
+
+    function showErrorToast(message) {
+      reloadToast.showToast(message, true);
+    }
+
+    function clearWallpaper() {
+      var cfg = root.config;
+      if (!cfg.desktop) cfg.desktop = {};
+      cfg.desktop.wallpaper = "";
+      root.saveConfig(cfg);
     }
     IpcHandler {
       target: "clipboard"
@@ -432,6 +460,14 @@ ShellRoot {
         id: powerMenu
         Component.onCompleted: if (typeof open === "function") open()
         onVisibleChanged: if (!visible) root.powerMenuOpen = false
+      }
+    }
+
+    LazyLoader {
+      active: root.wallpaperPickerOpen
+      WallpaperPicker {
+        visible: true
+        onCloseRequested: root.wallpaperPickerOpen = false
       }
     }
 

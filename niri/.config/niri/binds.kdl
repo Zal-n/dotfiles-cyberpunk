@@ -4,6 +4,7 @@ binds {
     Mod+D       { spawn "quickshell" "ipc" "call" "shell" "launchBrowser"; }
     Mod+A       { spawn "quickshell" "ipc" "call" "shell" "toggleLauncher"; }
     Mod+C       { spawn "quickshell" "ipc" "call" "shell" "toggleControlCenter"; }
+    Mod+W       { spawn "quickshell" "ipc" "call" "shell" "toggleWallpaperPicker"; }
     Mod+F       { maximize-column; }
     Mod+E       { spawn "quickshell" "ipc" "call" "shell" "launchFileManager"; }
     Mod+Shift+F { fullscreen-window; }

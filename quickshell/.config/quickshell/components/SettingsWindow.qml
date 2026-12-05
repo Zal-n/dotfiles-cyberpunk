@@ -107,7 +107,7 @@ PanelWindow {
                     spacing: 16
 
                     Text { 
-                        text: "DISPLAY CONFIGURATION (Intel iGPU / 165Hz)"
+                        text: "DISPLAY CONFIGURATION // " + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ? "HYPRLAND" : "NIRI")
                         color: Theme.cyan
                         font.family: Theme.fontFamily
                         font.bold: true 
@@ -123,8 +123,8 @@ PanelWindow {
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 12
-                            Text { text: "Output: eDP-1 | 1920x1080 @ 165Hz"; color: Theme.fg; font.family: Theme.fontFamily }
-                            Text { text: "VRR / Variable Refresh Rate: Enabled"; color: Theme.yellow; font.family: Theme.fontFamily; font.pixelSize: 11 }
+                            Text { text: "Monitor settings are managed by the active compositor."; color: Theme.fg; font.family: Theme.fontFamily }
+                            Text { text: "Configure outputs in its compositor config."; color: Theme.yellow; font.family: Theme.fontFamily; font.pixelSize: 11 }
                         }
                     }
 

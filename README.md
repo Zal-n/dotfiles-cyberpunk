@@ -1,20 +1,18 @@
 # Cyberpunk Dotfiles
 
-A neon cyberpunk desktop environment for **Arch Linux**, built around the [Niri](https://github.com/YaLTeR/niri) scrollable-tiling Wayland compositor and [Quickshell](https://quickshell.org/).
+A neon cyberpunk desktop environment for **Arch Linux**, with [Niri](https://github.com/YaLTeR/niri) and [Hyprland](https://hypr.land/) compositor configurations and a shared [Quickshell](https://quickshell.org/) desktop.
 
 The configuration combines a shared cyan, magenta, and yellow palette across the compositor, shell, terminal, launcher, status bar, and Fish prompt.
 
 ## Included
 
-- **Niri**: scrollable tiling layout, workspace navigation, borders, and startup configuration
+- **Niri and Hyprland**: compositor configs with matching common actions, workspace navigation, styling, and Quickshell startup
 - **Quickshell**: top bar, application launcher, control center, settings window, and wallpaper handling
-- **Waybar**: workspaces, focused window, clock, CPU, memory, battery, network, and tray modules
 - **Kitty**: JetBrains Mono Nerd Font and synchronized terminal colors
 - **Fish**: themed command-line colors plus `fetch` and `top` aliases
-- **Rofi**: cyberpunk launcher theme
 - **Zen Browser**: browser chrome theme using the shared cyberpunk palette
 - **Theme**: shared colors in `theme/palette.json`
-- **Wallpaper**: included `wallpaper.png`
+- **Wallpaper**: themed picker, wallpaper IPC, and configurable wallpaper directory
 
 ## Requirements
 
@@ -26,11 +24,16 @@ The configuration combines a shared cyan, magenta, and yellow palette across the
 The deployment script installs these packages:
 
 - `niri`
+- `hyprland`
+- `hyprlock`
 - `quickshell-git`
 - `qt6-declarative`
 - `qt6-wayland`
 - `pipewire` and `wireplumber`
 - `brightnessctl`
+- `grim`
+- `slurp`
+- `playerctl`
 - `kitty`
 - `fish`
 - `fastfetch`
@@ -51,18 +54,16 @@ chmod +x deploy.sh
 The script installs dependencies and creates the main configuration directories under `~/.config`. Copy or symlink the repository's configuration files into those directories as needed for your setup:
 
 ```bash
-mkdir -p ~/.config/{theme,quickshell,niri,kitty,fish,waybar,rofi}
+mkdir -p ~/.config/{theme,quickshell,niri,hypr,kitty,fish}
 cp -r theme/* ~/.config/theme/
-cp -r quickshell/* ~/.config/quickshell/
-cp niri/config.kdl ~/.config/niri/config.kdl
-cp kitty/kitty.conf ~/.config/kitty/kitty.conf
-cp fish/config.fish ~/.config/fish/config.fish
-cp waybar/* ~/.config/waybar/
-cp rofi/* ~/.config/rofi/
-cp wallpaper.png ~/.config/quickshell/wallpaper.png
+cp -r quickshell/.config/quickshell/. ~/.config/quickshell/
+cp -r niri/.config/niri/. ~/.config/niri/
+cp -r hypr/.config/hypr/. ~/.config/hypr/
+cp kitty/.config/kitty/kitty.conf ~/.config/kitty/kitty.conf
+cp -r fish/.config/fish/. ~/.config/fish/
 ```
 
-Start Niri from your display manager or TTY. Quickshell is started automatically by `niri/config.kdl`.
+Start either Niri or Hyprland from your display manager or TTY. Both configs start Quickshell and detect the active compositor for session-specific actions.
 
 ## Keybindings
 
@@ -71,9 +72,13 @@ The default Niri modifier is `Mod` (typically the Super/Windows key).
 | Binding | Action |
 | --- | --- |
 | `Mod + T` | Open Kitty |
+| `Mod + D` | Open the configured browser |
 | `Mod + A` | Toggle Quickshell application launcher |
 | `Mod + C` | Toggle Quickshell control center |
-| `Mod + F` | Maximize the focused column |
+| `Mod + W` | Open the wallpaper picker |
+| `Mod + E` | Open the configured file manager |
+| `Mod + X` | Toggle the power menu |
+| `Mod + F` | Maximize the focused column (Niri); toggle fullscreen (Hyprland) |
 | `Mod + Shift + F` | Toggle fullscreen |
 | `Mod + Q` | Close the focused window |
 | `Mod + H` / `Mod + Left` | Focus the column to the left |
@@ -82,20 +87,25 @@ The default Niri modifier is `Mod` (typically the Super/Windows key).
 | `Mod + K` / `Mod + Up` | Focus the window or workspace above |
 | `Mod + 1` ... `Mod + 4` | Focus workspace 1 through 4 |
 | `Mod + Shift + 1` ... `Mod + Shift + 4` | Move the column to workspace 1 through 4 |
-| `Mod + Shift + E` | Quit Niri |
+| `Print` | Take a region screenshot |
+| `Mod + Shift + P` | Power off monitors |
+| `Mod + Shift + E` | Exit the active compositor |
+
+Hyprland uses its closest available layout equivalents for Niri-specific actions such as maximizing a column and resizing; both `Mod + F` and `Mod + Shift + F` toggle fullscreen there. Its layout remains Hyprland's configured `dwindle` layout.
 
 ## Customization
 
 - Change shared colors and font settings in `theme/palette.json`.
-- Adjust monitor resolution and scale in `niri/config.kdl`.
+- Adjust monitor resolution and scale in `niri/.config/niri/config.kdl` or `hypr/.config/hypr/hyprland.lua`.
 - Edit Quickshell components under `quickshell/components/`.
-- Set a wallpaper through the Quickshell settings UI or IPC:
+- Open the wallpaper picker with `Mod + W`. It scans the current wallpaper's directory; optionally set `desktop.wallpaperDirectory` in `~/.config/quickshell/config.json` to choose another folder.
+- Set a wallpaper through the wallpaper IPC:
 
 ```bash
 quickshell ipc call wallpaper set "$HOME/.config/quickshell/wallpaper.png"
 ```
 
-- Update status bar modules in `waybar/config.jsonc` and their appearance in `waybar/style.css`.
+Clear it with `quickshell ipc call wallpaper clear`.
 
 ### Zen Browser
 
@@ -113,7 +123,7 @@ and light variants automatically.
 
 ## Notes
 
-The supplied Niri output is configured for an `eDP-1` display at `1920x1080@165Hz`. Adjust or remove that output block if your monitor differs. The deployment script prepares dependencies and directories; it does not replace existing files automatically.
+The supplied Niri and Hyprland monitor blocks target an `eDP-1` display at scale 1.5. Adjust or remove those blocks if your monitor differs. The deployment script prepares dependencies and directories; it does not replace existing files automatically.
 
 ## License
 

@@ -45,13 +45,19 @@ PanelWindow {
     // Wallpaper display
     Image {
         anchors.fill: parent
-        source: {
-            if (bgWindow.wallpaperPath === "") return "";
-            if (bgWindow.wallpaperPath.startsWith("/")) return "file://" + bgWindow.wallpaperPath;
-            return bgWindow.wallpaperPath;
-        }
+        source: bgWindow.pathToUrl(bgWindow.wallpaperPath)
         fillMode: Image.PreserveAspectCrop
         visible: bgWindow.wallpaperPath !== ""
         asynchronous: true
+    }
+
+    function pathToUrl(path) {
+        if (path === "" || path.indexOf("file://") === 0 || path.indexOf("://") !== -1) {
+            return path;
+        }
+        if (path.startsWith("/")) {
+            return "file://" + path.split("/").map(encodeURIComponent).join("/");
+        }
+        return path;
     }
 }

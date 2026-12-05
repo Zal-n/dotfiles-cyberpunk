@@ -21,7 +21,7 @@ PanelWindow {
         { "id": "restart", "label": "RESTART", "key": "r" },
         { "id": "lock", "label": "LOCK", "key": "l" },
         { "id": "logout", "label": "LOGOUT", "key": "o" },
-        { "id": "exit-niri", "label": "EXIT NIRI", "key": "e" }
+        { "id": "exit-compositor", "label": "EXIT COMPOSITOR", "key": "e" }
     ]
 
     visible: root.powerMenuOpen
@@ -270,7 +270,7 @@ PanelWindow {
     }
 
     function triggerEntry(entry) {
-        var supportedActions = ["poweroff", "restart", "lock", "logout", "exit-niri"];
+        var supportedActions = ["poweroff", "restart", "lock", "logout", "exit-compositor", "exit-niri"];
         if (supportedActions.indexOf(entry.id) === -1) {
             root.runSystemAction(entry.id);
             return;

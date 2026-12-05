@@ -5,15 +5,20 @@ import Quickshell.Io
 import "../.."
 
 Item {
+    id: backgroundApps
     property int windowCount: 0
     property real gridWidth: 8
     property real gridHeight: 2
     readonly property bool compact: gridWidth <= 1 && gridHeight <= 1
+    readonly property bool isHyprland: Boolean(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"))
+    readonly property bool isNiri: Boolean(Quickshell.env("NIRI_SOCKET"))
 
     Process {
         id: windowsProcess
-        command: ["niri", "msg", "-j", "windows"]
-        running: true
+        command: backgroundApps.isHyprland
+            ? ["hyprctl", "-j", "clients"]
+            : ["niri", "msg", "-j", "windows"]
+        running: backgroundApps.isHyprland || backgroundApps.isNiri
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -32,7 +37,9 @@ Item {
         interval: 3000
         repeat: true
         running: true
-        onTriggered: if (!windowsProcess.running) windowsProcess.running = true
+        onTriggered: if (!windowsProcess.running && (backgroundApps.isHyprland || backgroundApps.isNiri)) {
+            windowsProcess.running = true;
+        }
     }
 
     ColumnLayout {
@@ -47,7 +54,7 @@ Item {
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
-            text: windowCount
+            text: backgroundApps.windowCount
             color: Theme.fgDim
             font.family: Theme.fontFamily
             font.pixelSize: 9
