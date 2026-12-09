@@ -7,14 +7,21 @@ Item {
     property var toast: null
     property int level: -1
     property bool initialized: false
+    property string brightnessDevice: root.config.hardware?.brightnessDevice ?? ""
 
     Process {
         id: brightnessProcess
         command: [
             "sh", "-c",
+            "if [ -n \"$1\" ]; then " +
+            "current=$(brightnessctl --device \"$1\" get 2>/dev/null || echo -1); " +
+            "maximum=$(brightnessctl --device \"$1\" max 2>/dev/null || echo -1); " +
+            "else " +
             "current=$(brightnessctl get 2>/dev/null || echo -1); " +
             "maximum=$(brightnessctl max 2>/dev/null || echo -1); " +
-            "printf '%s\\n%s\\n' \"$current\" \"$maximum\""
+            "fi; printf '%s\\n%s\\n' \"$current\" \"$maximum\"",
+            "brightness-monitor",
+            monitor.brightnessDevice
         ]
         running: true
         stdout: StdioCollector {

@@ -69,9 +69,12 @@ hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 -- Mouse resize/move, screenshots, and monitor power
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+--[[
 hl.bind("Print", hl.dsp.exec_cmd(
 	"mkdir -p \"$HOME/Pictures/Screenshots\" && grim -g \"$(slurp)\" \"$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png\""
 ))
+--]]
+hl.bind("Print", hl.dsp.exec_cmd("hyprscreenshot --notify"))
 hl.bind(mainMod .. " + SHIFT + P", dispatch("dpms off"))
 
 -- Compositor session
@@ -82,8 +85,16 @@ hl.bind("XF86AudioRaiseVolume", quickshell("volumeUp"), { locked = true, repeati
 hl.bind("XF86AudioLowerVolume", quickshell("volumeDown"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute", quickshell("toggleMute"), { locked = true, repeating = true })
 hl.bind("XF86AudioMicMute", quickshell("toggleMicMute"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp", quickshell("brightnessUp"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", quickshell("brightnessDown"), { locked = true, repeating = true })
+hl.bind(
+	"XF86MonBrightnessUp",
+	hl.dsp.exec_cmd("brightnessctl --class=backlight set +10%"),
+	{ locked = true, repeating = true }
+)
+hl.bind(
+	"XF86MonBrightnessDown",
+	hl.dsp.exec_cmd("brightnessctl --class=backlight set 10%-"),
+	{ locked = true, repeating = true }
+)
 hl.bind("XF86AudioNext", quickshell("mediaNext"), { locked = true })
 hl.bind("XF86AudioPause", quickshell("mediaStop"), { locked = true })
 hl.bind("XF86AudioPlay", quickshell("mediaPlayPause"), { locked = true })

@@ -11,6 +11,7 @@ Item {
     property real level: 0
     property real gridWidth: 8
     property real gridHeight: 2
+    property string brightnessDevice: root.config.hardware?.brightnessDevice ?? ""
     readonly property string layoutMode: layout.mode
     readonly property bool compact: layout.compact
     readonly property bool vertical: layout.vertical
@@ -26,9 +27,15 @@ Item {
         id: brightnessProcess
         command: [
             "sh", "-c",
+            "if [ -n \"$1\" ]; then " +
+            "current=$(brightnessctl --device \"$1\" get 2>/dev/null || echo 0); " +
+            "maximum=$(brightnessctl --device \"$1\" max 2>/dev/null || echo 1); " +
+            "else " +
             "current=$(brightnessctl get 2>/dev/null || echo 0); " +
             "maximum=$(brightnessctl max 2>/dev/null || echo 1); " +
-            "awk -v c=\"$current\" -v m=\"$maximum\" 'BEGIN { print c / m }'"
+            "fi; awk -v c=\"$current\" -v m=\"$maximum\" 'BEGIN { print c / m }'",
+            "brightness-module",
+            brightnessModule.brightnessDevice
         ]
         running: true
         stdout: StdioCollector {
@@ -86,7 +93,7 @@ Item {
             verticalMode: true
             value: brightnessModule.level
             accentColor: Theme.cyan
-            onMoved: root.runInputCommand(["brightnessctl", "set", Math.round(value * 100) + "%"])
+            onMoved: root.setBrightnessPercent(value * 100)
         }
     }
 
@@ -104,7 +111,7 @@ Item {
             Layout.fillWidth: true
             value: brightnessModule.level
             accentColor: Theme.cyan
-            onMoved: root.runInputCommand(["brightnessctl", "set", Math.round(value * 100) + "%"])
+            onMoved: root.setBrightnessPercent(value * 100)
         }
     }
 }

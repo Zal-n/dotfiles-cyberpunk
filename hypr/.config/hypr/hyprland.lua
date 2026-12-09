@@ -32,7 +32,8 @@ hl.monitor({
 
 -- Set programs that you use
 local terminal = "kitty"
-local fileManager = "kitty -e yazi"
+--local fileManager = "kitty -e yazi"
+local fileManager = "nautilus"
 local menu = "fuzzel"
 
 -------------------
@@ -120,8 +121,8 @@ hl.config({
 
 		blur = {
 			enabled = true,
-			size = 3,
-			passes = 1,
+			size = 5,
+			passes = 2,
 			vibrancy = 0.1696,
 		},
 	},

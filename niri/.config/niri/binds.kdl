@@ -80,8 +80,8 @@ binds {
     XF86AudioStop        allow-when-locked=true { spawn "quickshell" "ipc" "call" "shell" "mediaStop"; }
     XF86AudioPrev        allow-when-locked=true { spawn "quickshell" "ipc" "call" "shell" "mediaPrevious"; }
     XF86AudioNext        allow-when-locked=true { spawn "quickshell" "ipc" "call" "shell" "mediaNext"; }
-    XF86MonBrightnessUp allow-when-locked=true { spawn "quickshell" "ipc" "call" "shell" "brightnessUp"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "quickshell" "ipc" "call" "shell" "brightnessDown"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
 
 
     Mod+X hotkey-overlay-title="Power Menu: Toggle" { spawn "quickshell" "ipc" "call" "shell" "togglePowerMenu"; }

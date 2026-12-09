@@ -10,7 +10,8 @@ PanelWindow {
     property bool failed: false
     property string position: "bottom-center"
     property int duration: 2200
-    readonly property int toastWidth: 300
+    readonly property int toastWidth: 380
+    readonly property int toastHeight: Math.max(42, toastMessage.implicitHeight + 24)
 
     WlrLayershell.layer: WlrLayer.Overlay
     anchors {
@@ -30,7 +31,7 @@ PanelWindow {
             : 24
     }
     implicitWidth: toastWidth
-    implicitHeight: 42
+    implicitHeight: toastHeight
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     visible: message.length > 0
@@ -39,7 +40,7 @@ PanelWindow {
         message = nextMessage;
         failed = isFailure === true;
         if (nextPosition) position = nextPosition;
-        duration = nextDuration ?? 2200;
+        duration = nextDuration ?? (failed ? 1800 : 2200);
         hideTimer.restart();
     }
 
@@ -51,7 +52,7 @@ PanelWindow {
 
     Item {
         width: toast.toastWidth
-        height: 42
+        height: toast.toastHeight
 
         Canvas {
             id: toastCanvas
@@ -95,11 +96,15 @@ PanelWindow {
             }
 
             Text {
+                id: toastMessage
                 text: toast.message
                 color: toast.failed ? Theme.bg : Theme.fg
                 font.family: Theme.fontFamily
                 font.bold: true
                 font.pixelSize: 11
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
             }
         }
     }

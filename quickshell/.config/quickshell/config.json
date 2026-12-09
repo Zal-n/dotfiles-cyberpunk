@@ -11,7 +11,7 @@
     "fontFamily": "JetBrainsMono Nerd Font"
   },
   "desktop": {
-    "wallpaper": "/home/zaln/Pictures/hyprland_wallpapers/Cyberpunk_SciFi/0201.jpg",
+    "wallpaper": "/home/zaln/Pictures/1407683.jpg",
     "barHeight": 38,
     "cornerCutSize": 25,
     "cornerCutSizeSmall": 15,
@@ -113,7 +113,7 @@
       },
       {
         "id": "workspaceDisplay",
-        "preset": "rectangles"
+        "preset": "numbers"
       }
     ],
     "center": [

@@ -90,6 +90,11 @@ ShellRoot {
     })
     property var config: ({})
     property var topbarPresets: ({})
+    property var inputCommandQueue: []
+    property var brightnessCommandQueue: []
+    property string brightnessCommandError: ""
+    property string pendingConfigText: ""
+    property bool suppressConfigReloadToast: false
 
     FileView {
       id: configFile
@@ -99,8 +104,15 @@ ShellRoot {
       watchChanges: true
       onLoaded: root.loadJson()
       onFileChanged: {
+        wallpaperConfigWriteTimer.stop();
+        root.pendingConfigText = "";
+        var showReloadToast = !root.suppressConfigReloadToast;
+        root.suppressConfigReloadToast = false;
+        configWriteToastGuard.stop();
         configFile.reload();
-        reloadToast.showToast("CONFIG // RELOADED", false);
+        if (showReloadToast) {
+          reloadToast.showToast("CONFIG // RELOADED", false);
+        }
       }
       onLoadFailed: root.createDefaultConfig(error)
     }
@@ -160,9 +172,36 @@ ShellRoot {
       }
     }
 
-    function saveConfig(newConfig) {
+    function saveConfig(newConfig, deferWrite) {
       root.applyConfig(newConfig);
-      configFile.setText(JSON.stringify(newConfig, null, 2));
+      root.pendingConfigText = JSON.stringify(newConfig, null, 2);
+      if (deferWrite) {
+        wallpaperConfigWriteTimer.restart();
+        return;
+      }
+      wallpaperConfigWriteTimer.stop();
+      root.writePendingConfig();
+    }
+
+    function writePendingConfig() {
+      if (!root.pendingConfigText) return;
+      var configText = root.pendingConfigText;
+      root.pendingConfigText = "";
+      root.suppressConfigReloadToast = true;
+      configWriteToastGuard.restart();
+      configFile.setText(configText);
+    }
+
+    Timer {
+      id: wallpaperConfigWriteTimer
+      interval: 120
+      onTriggered: root.writePendingConfig()
+    }
+
+    Timer {
+      id: configWriteToastGuard
+      interval: 1000
+      onTriggered: root.suppressConfigReloadToast = false
     }
 
     function createDefaultConfig(error) {
@@ -200,8 +239,8 @@ ShellRoot {
       function volumeDown() { root.runInputCommand(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.1-"]); }
       function toggleMute() { root.runInputCommand(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]); }
       function toggleMicMute() { root.runInputCommand(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]); }
-      function brightnessUp() { root.runInputCommand(["brightnessctl", "--class=backlight", "set", "+10%"]); }
-      function brightnessDown() { root.runInputCommand(["brightnessctl", "--class=backlight", "set", "10%-"]); }
+      function brightnessUp() { root.changeBrightness("+10%"); }
+      function brightnessDown() { root.changeBrightness("10%-"); }
       function mediaPlayPause() { root.runInputCommand(["playerctl", "play-pause"]); }
       function mediaStop() { root.runInputCommand(["playerctl", "stop"]); }
       function mediaPrevious() { root.runInputCommand(["playerctl", "previous"]); }
@@ -264,15 +303,64 @@ ShellRoot {
         if (exitCode !== 0) {
           reloadToast.showToast("INPUT // ACTION FAILED", true);
         }
+        Qt.callLater(root.startNextInputCommand);
+      }
+    }
+
+    Process {
+      id: brightnessActionProcess
+      stderr: StdioCollector {
+        onStreamFinished: root.brightnessCommandError = text.trim()
+      }
+      onExited: function(exitCode) {
+        if (exitCode !== 0) {
+          var detail = root.brightnessCommandError;
+          console.warn("Brightness action failed (" + exitCode + "): " + detail);
+          root.showErrorToast(detail ? "BRIGHTNESS // " + detail : "BRIGHTNESS // ACTION FAILED");
+        }
+        root.brightnessCommandError = "";
+        Qt.callLater(root.startNextBrightnessCommand);
       }
     }
 
     function runInputCommand(command) {
-      if (!Array.isArray(command) || command.length === 0 || inputActionProcess.running) {
-        return;
-      }
-      inputActionProcess.command = command;
+      if (!Array.isArray(command) || command.length === 0) return;
+      var queue = root.inputCommandQueue.slice();
+      queue.push(command);
+      root.inputCommandQueue = queue;
+      root.startNextInputCommand();
+    }
+
+    function startNextInputCommand() {
+      if (inputActionProcess.running || root.inputCommandQueue.length === 0) return;
+      var queue = root.inputCommandQueue.slice();
+      inputActionProcess.command = queue.shift();
+      root.inputCommandQueue = queue;
       inputActionProcess.running = true;
+    }
+
+    function changeBrightness(value) {
+      var command = ["brightnessctl"];
+      var device = root.config.hardware?.brightnessDevice ?? "";
+      if (device) command.push("--device", device);
+      command.push("set", value);
+      var queue = root.brightnessCommandQueue.slice();
+      queue.push(command);
+      root.brightnessCommandQueue = queue;
+      root.startNextBrightnessCommand();
+    }
+
+    function startNextBrightnessCommand() {
+      if (brightnessActionProcess.running || root.brightnessCommandQueue.length === 0) return;
+      var queue = root.brightnessCommandQueue.slice();
+      brightnessActionProcess.command = queue.shift();
+      root.brightnessCommandQueue = queue;
+      root.brightnessCommandError = "";
+      brightnessActionProcess.running = true;
+    }
+
+    function setBrightnessPercent(value) {
+      root.changeBrightness(Math.round(value) + "%");
     }
 
     function runSystemAction(action) {
@@ -354,10 +442,10 @@ ShellRoot {
     }
 
     function setWallpaper(path) {
-      var cfg = root.config;
-      if (!cfg.desktop) cfg.desktop = {};
+      var cfg = Object.assign({}, root.config);
+      cfg.desktop = Object.assign({}, root.config.desktop ?? {});
       cfg.desktop.wallpaper = path;
-      root.saveConfig(cfg);
+      root.saveConfig(cfg, true);
     }
 
     function showErrorToast(message) {
@@ -365,10 +453,7 @@ ShellRoot {
     }
 
     function clearWallpaper() {
-      var cfg = root.config;
-      if (!cfg.desktop) cfg.desktop = {};
-      cfg.desktop.wallpaper = "";
-      root.saveConfig(cfg);
+      root.setWallpaper("");
     }
     IpcHandler {
       target: "clipboard"
@@ -463,12 +548,9 @@ ShellRoot {
       }
     }
 
-    LazyLoader {
-      active: root.wallpaperPickerOpen
-      WallpaperPicker {
-        visible: true
-        onCloseRequested: root.wallpaperPickerOpen = false
-      }
+    WallpaperPicker {
+      visible: root.wallpaperPickerOpen
+      onCloseRequested: root.wallpaperPickerOpen = false
     }
 
     LazyLoader {

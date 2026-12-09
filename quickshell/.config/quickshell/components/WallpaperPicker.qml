@@ -23,6 +23,13 @@ PanelWindow {
     color: "#cc0a0b10"
 
     property string scanError: ""
+    property string currentDirectory: ""
+    property string preferredSelectionPath: ""
+    property string activeScanDirectory: ""
+    property string scanOutputText: ""
+    property bool scanProcessExited: true
+    property bool scanOutputFinished: true
+    property int scanExitCode: 0
     readonly property string currentWallpaper: root.config.desktop?.wallpaper ?? ""
     readonly property string wallpaperDirectory: root.config.desktop?.wallpaperDirectory ?? ""
 
@@ -33,13 +40,16 @@ PanelWindow {
     Process {
         id: wallpaperProcess
         stdout: StdioCollector {
-            onStreamFinished: picker.populateWallpapers(text)
+            onStreamFinished: {
+                picker.scanOutputText = text;
+                picker.scanOutputFinished = true;
+                picker.finishWallpaperScan();
+            }
         }
         onExited: function(exitCode) {
-            if (exitCode !== 0) {
-                picker.scanError = "WALLPAPERS // SCAN FAILED";
-                root.showErrorToast(picker.scanError);
-            }
+            picker.scanExitCode = exitCode;
+            picker.scanProcessExited = true;
+            picker.finishWallpaperScan();
         }
     }
 
@@ -56,9 +66,6 @@ PanelWindow {
         color: Theme.bg
         border.color: Theme.cyan
         border.width: 2
-        focus: true
-
-        Keys.onEscapePressed: picker.closeRequested()
 
         MouseArea {
             anchors.fill: parent
@@ -83,12 +90,35 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
 
                 Text {
-                    text: picker.scanDirectory()
+                    text: picker.currentDirectory
                     color: Theme.fgDim
                     font.family: Theme.fontFamily
                     font.pixelSize: 10
                     elide: Text.ElideLeft
                     Layout.maximumWidth: 360
+                    Layout.fillWidth: true
+                }
+
+                Rectangle {
+                    implicitWidth: 48
+                    implicitHeight: 28
+                    color: Theme.surface
+                    border.color: Theme.surfaceAccent
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "UP"
+                        color: Theme.yellow
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: picker.currentDirectory !== "/"
+                        onClicked: picker.goUp()
+                    }
                 }
             }
 
@@ -98,61 +128,121 @@ PanelWindow {
                 color: Theme.surfaceAccent
             }
 
-            GridView {
-                id: wallpaperGrid
+            ListView {
+                id: wallpaperCarousel
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                cellWidth: 176
-                cellHeight: 130
+                orientation: ListView.Horizontal
+                spacing: 14
+                leftMargin: Math.max(0, (width - 248) / 2)
+                rightMargin: leftMargin
+                snapMode: ListView.SnapToItem
+                highlightRangeMode: ListView.StrictlyEnforceRange
+                preferredHighlightBegin: leftMargin
+                preferredHighlightEnd: width - rightMargin
                 model: wallpaperModel
 
-                delegate: Rectangle {
+                delegate: Item {
+                    required property int index
                     required property string path
-                    width: wallpaperGrid.cellWidth - 8
-                    height: wallpaperGrid.cellHeight - 8
-                    color: path === picker.currentWallpaper ? Theme.surfaceAccent : Theme.surface
-                    border.width: path === picker.currentWallpaper ? 2 : 1
-                    border.color: path === picker.currentWallpaper ? Theme.magenta : Theme.surfaceAccent
+                    required property string name
+                    required property string kind
+                    readonly property bool selected: index === wallpaperCarousel.currentIndex
 
-                    ColumnLayout {
+                    width: 234
+                    height: wallpaperCarousel.height
+                    scale: selected ? 1 : 0.9
+                    opacity: selected ? 1 : 0.62
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
+
+                    Rectangle {
                         anchors.fill: parent
-                        anchors.margins: 5
-                        spacing: 4
+                        color: selected ? Theme.surfaceAccent : Theme.surface
+                        border.width: selected ? 2 : 1
+                        border.color: selected ? Theme.cyan
+                            : kind === "directory" ? Theme.yellow : Theme.surfaceAccent
 
-                        Image {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            source: picker.pathToUrl(path)
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                        }
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 8
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: picker.fileName(path)
-                            color: path === picker.currentWallpaper ? Theme.cyan : Theme.fg
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 9
-                            elide: Text.ElideMiddle
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                visible: kind === "image"
+
+                                Image {
+                                    id: wallpaperPreview
+                                    anchors.fill: parent
+                                    source: kind === "image" ? picker.pathToUrl(path) : ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: wallpaperPreview.status === Image.Error
+                                    text: "PREVIEW UNAVAILABLE"
+                                    color: Theme.fgDim
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 9
+                                }
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                visible: kind === "directory"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: name
+                                    color: Theme.yellow
+                                    font.family: Theme.fontFamily
+                                    font.bold: true
+                                    font.pixelSize: 18
+                                    wrapMode: Text.Wrap
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: name
+                                visible: kind === "image"
+                                color: selected ? Theme.cyan : Theme.fg
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                                elide: Text.ElideMiddle
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: kind === "directory" ? "ENTER TO BROWSE" : "ENTER TO APPLY"
+                                color: kind === "directory" ? Theme.yellow : Theme.fgDim
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 9
+                                horizontalAlignment: Text.AlignHCenter
+                            }
                         }
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.setWallpaper(path);
-                            picker.closeRequested();
-                        }
+                        onClicked: picker.activateEntry(index)
                     }
                 }
 
                 Text {
                     anchors.centerIn: parent
                     visible: wallpaperModel.count === 0
-                    text: picker.scanError || "NO WALLPAPERS FOUND"
+                    text: picker.scanError || "NO FOLDERS OR WALLPAPERS FOUND"
                     color: Theme.fgDim
                     font.family: Theme.fontFamily
                     font.pixelSize: 12
@@ -163,11 +253,12 @@ PanelWindow {
                 Layout.fillWidth: true
 
                 Text {
-                    text: picker.currentWallpaper ? picker.fileName(picker.currentWallpaper) : "NO WALLPAPER SET"
+                    text: wallpaperModel.count > 0
+                        ? (wallpaperCarousel.currentIndex + 1) + " / " + wallpaperModel.count
+                        : "NO ENTRIES"
                     color: Theme.fgDim
                     font.family: Theme.fontFamily
                     font.pixelSize: 10
-                    elide: Text.ElideMiddle
                     Layout.fillWidth: true
                 }
 
@@ -180,7 +271,7 @@ PanelWindow {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "CLEAR WALLPAPER"
+                        text: "CLEAR"
                         color: Theme.magenta
                         font.family: Theme.fontFamily
                         font.pixelSize: 9
@@ -219,20 +310,77 @@ PanelWindow {
         }
     }
 
+    Item {
+        id: keyboardFocus
+        anchors.fill: parent
+        focus: true
+
+        Keys.onPressed: function(event) {
+            if (event.key === Qt.Key_Escape) {
+                picker.closeRequested();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+                if (wallpaperModel.count > 0) {
+                    var step = event.key === Qt.Key_Right ? 1 : -1;
+                    var next = wallpaperCarousel.currentIndex + step;
+                    if (next < 0) next = wallpaperModel.count - 1;
+                    if (next >= wallpaperModel.count) next = 0;
+                    wallpaperCarousel.currentIndex = next;
+                    wallpaperCarousel.positionViewAtIndex(next, ListView.Center);
+                }
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Down) {
+                var entry = wallpaperModel.count > 0
+                    ? wallpaperModel.get(wallpaperCarousel.currentIndex)
+                    : null;
+                if (entry && entry.kind === "directory") {
+                    picker.activateEntry(wallpaperCarousel.currentIndex);
+                }
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Up) {
+                picker.goUp();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                picker.activateEntry(wallpaperCarousel.currentIndex);
+                event.accepted = true;
+            }
+        }
+    }
+
     function scanDirectory() {
         if (wallpaperDirectory.length > 0) {
             return expandHome(wallpaperDirectory);
         }
 
-        var current = currentWallpaper;
-        if (current.indexOf("file://") === 0) {
-            current = decodeURIComponent(current.slice(7));
-        }
-        var separator = current.lastIndexOf("/");
-        if (separator > 0) {
-            return current.slice(0, separator);
-        }
+        var parent = parentDirectory(normalizedPath(currentWallpaper));
+        if (parent) return parent;
         return Quickshell.env("HOME") + "/Pictures";
+    }
+
+    function goUp() {
+        var directory = currentDirectory;
+        if (!directory || directory === "/") return;
+        preferredSelectionPath = directory;
+        while (directory.length > 1 && directory.endsWith("/")) {
+            directory = directory.slice(0, -1);
+        }
+        var separator = directory.lastIndexOf("/");
+        currentDirectory = separator <= 0 ? "/" : directory.slice(0, separator);
+        loadWallpapers();
+    }
+
+    function activateEntry(index) {
+        if (index < 0 || index >= wallpaperModel.count) return;
+        var entry = wallpaperModel.get(index);
+        if (entry.kind === "directory") {
+            preferredSelectionPath = "";
+            currentDirectory = entry.path;
+            loadWallpapers();
+            return;
+        }
+        wallpaperCarousel.currentIndex = index;
+        wallpaperCarousel.positionViewAtIndex(index, ListView.Center);
+        root.setWallpaper(entry.path);
     }
 
     function expandHome(path) {
@@ -250,36 +398,124 @@ PanelWindow {
         return path.substring(path.lastIndexOf("/") + 1);
     }
 
+    function normalizedPath(path) {
+        return path.indexOf("file://") === 0
+            ? decodeURIComponent(path.slice(7))
+            : path;
+    }
+
+    function parentDirectory(path) {
+        var separator = path.lastIndexOf("/");
+        if (separator < 0) return "";
+        return separator === 0 ? "/" : path.slice(0, separator);
+    }
+
+    function pathIsInside(directory, path) {
+        while (directory.length > 1 && directory.endsWith("/")) {
+            directory = directory.slice(0, -1);
+        }
+        return directory === "/"
+            ? path.startsWith("/")
+            : path === directory || path.startsWith(directory + "/");
+    }
+
     function populateWallpapers(output) {
         wallpaperModel.clear();
         scanError = "";
-        var paths = output.split(/\r?\n/).filter(function(path) {
-            return path.length > 0;
+        var selectedWallpaper = normalizedPath(currentWallpaper);
+        var selectedIndex = -1;
+        var entries = output.split(/\r?\n/).filter(function(line) {
+            return line.length > 2;
         });
-        paths.sort(function(left, right) {
-            return left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" });
+        entries.sort(function(left, right) {
+            var leftType = left.charAt(0);
+            var rightType = right.charAt(0);
+            if (leftType !== rightType) return leftType === "D" ? -1 : 1;
+            return left.slice(2).localeCompare(right.slice(2), undefined, {
+                numeric: true,
+                sensitivity: "base"
+            });
         });
-        for (var i = 0; i < paths.length; i++) {
-            wallpaperModel.append({ path: paths[i] });
+        for (var i = 0; i < entries.length; i++) {
+            var line = entries[i];
+            var path = line.slice(2);
+            wallpaperModel.append({
+                path: path,
+                name: picker.fileName(path),
+                kind: line.charAt(0) === "D" ? "directory" : "image"
+            });
+            if (preferredSelectionPath) {
+                if (path === preferredSelectionPath) {
+                    selectedIndex = wallpaperModel.count - 1;
+                }
+            } else if (path === selectedWallpaper
+                    || (selectedIndex < 0
+                        && line.charAt(0) === "D"
+                        && selectedWallpaper.startsWith(path + "/"))) {
+                selectedIndex = wallpaperModel.count - 1;
+            }
+        }
+        preferredSelectionPath = "";
+        if (selectedIndex < 0 && wallpaperModel.count > 0) {
+            selectedIndex = 0;
+        }
+        wallpaperCarousel.currentIndex = wallpaperModel.count > 0 ? selectedIndex : -1;
+        if (wallpaperCarousel.currentIndex >= 0) {
+            Qt.callLater(function() {
+                wallpaperCarousel.positionViewAtIndex(wallpaperCarousel.currentIndex, ListView.Center);
+            });
         }
     }
 
     function loadWallpapers() {
-        var directory = scanDirectory();
-        if (wallpaperProcess.running) return;
+        if (!currentDirectory) {
+            currentDirectory = scanDirectory();
+        }
+        if (wallpaperProcess.running || !scanProcessExited || !scanOutputFinished) return;
         scanError = "";
+        activeScanDirectory = currentDirectory;
+        scanOutputText = "";
+        scanProcessExited = false;
+        scanOutputFinished = false;
         wallpaperProcess.command = [
-            "find", directory, "-maxdepth", "1", "-type", "f",
-            "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o",
+            "find", currentDirectory, "-mindepth", "1", "-maxdepth", "1",
+            "(", "-type", "d", "-printf", "D\\t%p\\n", "-o",
+            "-type", "f", "(",
+            "-iname", "*.png", "-o", "-iname", "*.jpg", "-o",
             "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o",
-            "-iname", "*.bmp", "-o", "-iname", "*.gif", "-o",
-            "-iname", "*.avif", ")"
+            "-iname", "*.bmp", "-o", "-iname", "*.gif",
+            ")", "-printf", "I\\t%p\\n", ")"
         ];
         wallpaperProcess.running = true;
     }
 
-    Component.onCompleted: Qt.callLater(function() {
-        frame.forceActiveFocus();
-        picker.loadWallpapers();
-    })
+    function finishWallpaperScan() {
+        if (!scanProcessExited || !scanOutputFinished) return;
+        if (scanExitCode !== 0) {
+            scanError = "WALLPAPERS // SCAN FAILED";
+            root.showErrorToast(scanError);
+        } else if (activeScanDirectory === currentDirectory) {
+            populateWallpapers(scanOutputText);
+        }
+
+        if (activeScanDirectory !== currentDirectory) {
+            Qt.callLater(function() {
+                picker.loadWallpapers();
+            });
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible) {
+            Qt.callLater(function() {
+                keyboardFocus.forceActiveFocus();
+                if (!currentDirectory) currentDirectory = scanDirectory();
+                var wallpaper = normalizedPath(currentWallpaper);
+                if (wallpaper && !pathIsInside(currentDirectory, wallpaper)) {
+                    currentDirectory = parentDirectory(wallpaper);
+                }
+                picker.loadWallpapers();
+            });
+        }
+    }
 }

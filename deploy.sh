@@ -8,6 +8,7 @@ sudo pacman -S --needed --noconfirm \
     hyprlock \
     qt6-declarative \
     qt6-wayland \
+    qt6-imageformats \
     pipewire \
     wireplumber \
     brightnessctl \
