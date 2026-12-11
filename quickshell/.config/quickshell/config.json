@@ -157,7 +157,7 @@
   },
   "defaultApps": {
     "browser": [
-      "zen-browser"
+      "librewolf"
     ],
     "terminal": [
       "kitty"

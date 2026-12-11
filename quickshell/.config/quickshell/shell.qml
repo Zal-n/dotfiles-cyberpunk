@@ -365,7 +365,8 @@ ShellRoot {
 
     function runSystemAction(action) {
       var compositorExit = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
-        ? ["hyprctl", "dispatch", "exit"]
+        ? ["hyprctl", "dispatch", "'hl.dsp.exit()'"]
+        //? ["hyprctl", "dispatch", "exit"]
         : ["niri", "msg", "action", "quit"];
       var commands = {
         "poweroff": ["systemctl", "poweroff"],
